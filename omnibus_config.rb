@@ -3,8 +3,12 @@ external_url ENV.fetch('EXTERNAL_URL')
 gitlab_rails['gitlab_shell_ssh_port'] = ENV.fetch('GITLAB_SSH_PORT', '2222').to_i
 gitlab_rails['time_zone'] = ENV.fetch('TZ', 'Asia/Tokyo')
 
-# ---------- HTTPS: off while testing on http://IP (added in a later step) ----------
-letsencrypt['enable'] = false
+# ---------- HTTPS via Let's Encrypt (DuckDNS domain) ----------
+letsencrypt['enable'] = true
+letsencrypt['auto_renew'] = true
+letsencrypt['auto_renew_hour'] = 3
+letsencrypt['auto_renew_minute'] = 30
+letsencrypt['contact_emails'] = ['pradhan@ablenet.co.jp']
 
 # ---------- Performance: 4 GB server, 5 developers ----------
 puma['worker_processes'] = 0              # one web process (saves ~1 GB)
