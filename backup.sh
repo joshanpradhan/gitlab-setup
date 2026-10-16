@@ -3,6 +3,10 @@
 set -euo pipefail
 source /opt/gitlab/.env
 BACKUP_DIR="${DATA_DIR}/data/backups"
+
+# Prevent concurrent runs if a previous backup is still in progress
+exec 9>/var/lock/gitlab-backup.lock
+flock -n 9 || { echo "$(date '+%F %T') backup already running, skipping"; exit 1; }
 SYSTEM_DIR=/opt/gitlab/system
 
 # System files that live outside /opt/gitlab and /srv/gitlab

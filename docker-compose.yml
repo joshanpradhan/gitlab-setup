@@ -19,6 +19,12 @@ services:
       - ${DATA_DIR}/config:/etc/gitlab
       - ${DATA_DIR}/logs:/var/log/gitlab
       - ${DATA_DIR}/data:/var/opt/gitlab
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/-/readiness"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 5m
     security_opt:
       - no-new-privileges:true
     ulimits:

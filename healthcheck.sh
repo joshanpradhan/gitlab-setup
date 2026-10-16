@@ -22,8 +22,8 @@ data_disk=$(df --output=pcent "${DATA_DIR:-/srv/gitlab}" | tail -1 | tr -dc '0-9
 mem=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)
 [ "$mem" -gt 300 ] || problems+="Only ${mem} MB memory available\n"
 
-# 5. Firewall allowlist still active? (without it GitLab is open to the internet)
-iptables -L DOCKER-USER -n 2>/dev/null | grep -q GITLAB || problems+="GitLab firewall rules MISSING\n"
+# 5. Firewall DROP rule present? (chain name alone doesn't prove restriction is active)
+iptables -L GITLAB -n 2>/dev/null | grep -q DROP || problems+="GitLab firewall DROP rule MISSING\n"
 
 # 6. Backup from the last 26 hours exists?
 find /srv/gitlab/data/backups -name '*_gitlab_backup.tar' -mmin -1560 | grep -q . || problems+="No backup in last 26h\n"

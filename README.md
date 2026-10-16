@@ -245,6 +245,33 @@ Copy `.env.example` → `.env` and fill in:
 
 ---
 
+## Initial Server Setup
+
+Run these once on a fresh VPS before starting GitLab.
+
+### Swap (recommended for 4 GB servers)
+GitLab can spike past 4 GB RAM during CI runs. Without swap the OOM killer fires.
+```bash
+sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
+
+### Sysctl hardening
+```bash
+sudo cp /opt/gitlab/system/99-gitlab.conf /etc/sysctl.d/
+sudo sysctl -p /etc/sysctl.d/99-gitlab.conf
+```
+
+### Log rotation for cron scripts
+```bash
+sudo cp /opt/gitlab/system/etc/logrotate.d/gitlab-scripts /etc/logrotate.d/
+```
+
+---
+
 ## SSH Hardening
 
 Deploy `system/etc/ssh/sshd_config.d/01-hardening.conf` to `/etc/ssh/sshd_config.d/` on the server:
