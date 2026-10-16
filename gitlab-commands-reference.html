@@ -229,7 +229,57 @@
   <div class="warn"><strong>Never skip major versions.</strong> GitLab 16 → 17 → 18 → 19, not 16 → 19 directly. Check the upgrade path at <code>docs.gitlab.com/ee/update</code>.</div>
 
   <!-- ═══════════════════════════════════════════════════ -->
-  <h2>11. Future — Switch to Private VPS + Company Domain</h2>
+  <h2>11. Firewall (iptables DOCKER-USER)</h2>
+
+  <div class="warn"><strong>UFW does not control ports 80, 443, or 2222.</strong> Docker bypasses UFW. GitLab ports are controlled exclusively by the DOCKER-USER iptables chain via <code>firewall.sh</code>.</div>
+
+  <table>
+    <tr><th width="42%">Command</th><th>What it does</th></tr>
+    <tr><td><code>sudo bash /opt/gitlab/firewall.sh</code></td><td>Apply / reapply GitLab firewall rules</td></tr>
+    <tr><td><code>sudo iptables -L DOCKER-USER -n --line-numbers</code></td><td>Show all DOCKER-USER rules (verify GitLab rules are present)</td></tr>
+    <tr><td><code>sudo iptables -L GITLAB -n --line-numbers</code></td><td>Show GITLAB chain rules (verify DROP rule at bottom)</td></tr>
+    <tr><td><code>sudo ip6tables -L GITLAB6 -n --line-numbers</code></td><td>Show IPv6 GITLAB6 chain rules</td></tr>
+    <tr><td><code>sudo iptables -F GITLAB && sudo bash /opt/gitlab/firewall.sh</code></td><td>Flush and reapply rules after a misconfiguration</td></tr>
+  </table>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>12. SSH Hardening</h2>
+
+  <table>
+    <tr><th width="42%">Command</th><th>What it does</th></tr>
+    <tr><td><code>sudo cp /opt/gitlab/system/etc/ssh/sshd_config.d/01-hardening.conf /etc/ssh/sshd_config.d/</code></td><td>Deploy hardening config (do this BEFORE disabling password auth)</td></tr>
+    <tr><td><code>sudo sshd -t</code></td><td>Test SSH config — always run before reloading</td></tr>
+    <tr><td><code>sudo systemctl reload ssh</code></td><td>Apply SSH config changes without dropping active sessions</td></tr>
+    <tr><td><code>sudo grep -i allowusers /etc/ssh/sshd_config.d/01-hardening.conf</code></td><td>Verify AllowUsers is set correctly</td></tr>
+  </table>
+  <div class="warn">Ensure your SSH public key is in <code>~/.ssh/authorized_keys</code> BEFORE deploying. Setting <code>PasswordAuthentication no</code> without a key will lock you out.</div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>13. Healthchecks.io Verification</h2>
+
+  <table>
+    <tr><th width="42%">Command</th><th>What it does</th></tr>
+    <tr><td><code>sudo bash /opt/gitlab/healthcheck.sh</code></td><td>Run healthcheck manually and send result to Healthchecks.io</td></tr>
+    <tr><td><code>cat /var/log/gitlab-healthcheck.log | tail -20</code></td><td>View recent healthcheck output</td></tr>
+    <tr><td><code>curl -fsS "${PING_URL}"</code></td><td>Send a manual ping to verify PING_URL is reachable</td></tr>
+    <tr><td><code>curl -fsS --data "test failure" "${PING_URL}/fail"</code></td><td>Send a test failure to confirm alerting works</td></tr>
+    <tr><td><code>sudo iptables -L GITLAB -n | grep DROP</code></td><td>Verify firewall DROP rule (what healthcheck.sh checks)</td></tr>
+  </table>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>14. Backup Verification</h2>
+
+  <table>
+    <tr><th width="42%">Command</th><th>What it does</th></tr>
+    <tr><td><code>ls -lh /srv/gitlab/data/backups/</code></td><td>List backups and their sizes (zero-byte = corrupt)</td></tr>
+    <tr><td><code>find /srv/gitlab/data/backups -name '*_gitlab_backup.tar' -mmin -1560</code></td><td>Verify a backup exists from the last 26 hours</td></tr>
+    <tr><td><code>tar -tzf /srv/gitlab/data/backups/config-*.tgz | head -20</code></td><td>List contents of latest config archive (verify gitlab-secrets.json is inside)</td></tr>
+    <tr><td><code>cat /var/log/gitlab-backup.log | tail -5</code></td><td>Check last backup log output</td></tr>
+    <tr><td><code>sudo bash /opt/gitlab/backup.sh</code></td><td>Run a manual backup now</td></tr>
+  </table>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>15. Future — Switch to Private VPS + Company Domain</h2>
 
   <table>
     <tr><th width="35%">Step</th><th>What to change</th></tr>

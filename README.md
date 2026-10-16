@@ -58,12 +58,17 @@ gitlab-setup/
 ├── backup.sh               # Daily backup: GitLab data + config archive
 ├── healthcheck.sh          # 15-min health probe → reports to Healthchecks.io
 └── system/                 # Snapshot of host OS config files (copied by backup.sh)
-    ├── 99-gitlab.conf                    → /etc/sysctl.d/ (vm.swappiness=10)
+    ├── 99-gitlab.conf                    → /etc/sysctl.d/ (kernel + network hardening)
     ├── gitlab-firewall.service           → /etc/systemd/system/
-    ├── ufw-rules.txt                     → UFW status snapshot
-    └── etc/cron.d/
-        ├── gitlab-backup-cron            → runs backup.sh at 02:00 daily
-        └── gitlab-healthcheck-cron       → runs healthcheck.sh every 15 min
+    ├── ufw-rules.txt                     → UFW status snapshot (runtime, gitignored)
+    └── etc/
+        ├── cron.d/
+        │   ├── gitlab-backup-cron        → runs backup.sh at 02:00 daily
+        │   └── gitlab-healthcheck-cron   → runs healthcheck.sh every 15 min
+        ├── logrotate.d/
+        │   └── gitlab-scripts            → rotates cron log files (14-day retention)
+        └── ssh/sshd_config.d/
+            └── 01-hardening.conf         → SSH hardening (key-only, no root, AllowUsers)
 ```
 
 ---
@@ -232,6 +237,18 @@ Copy `.env.example` → `.env` and fill in:
 | `DATA_DIR` | Host path for persistent GitLab data |
 | `TZ` | Container timezone |
 | `GITLAB_MEMORY_LIMIT` | Docker memory cap for the container |
+| `GITLAB_ADMIN_EMAIL` | Admin email for Let's Encrypt expiry notices |
+| `SMTP_ADDRESS` | SMTP server hostname |
+| `SMTP_PORT` | SMTP port (587 for STARTTLS, 465 for SSL) |
+| `SMTP_USER` | SMTP login username |
+| `SMTP_PASSWORD` | SMTP login password (keep private) |
+| `SMTP_DOMAIN` | Mail domain for HELO/EHLO (e.g. `ablenet.co.jp`) |
+| `GITLAB_EMAIL_FROM` | From address on all GitLab emails |
+| `GITLAB_EMAIL_REPLY_TO` | Reply-to address on all GitLab emails |
+| `BACKUP_REMOTE_HOST` | Remote server hostname for rsync backup (leave blank to skip) |
+| `BACKUP_REMOTE_USER` | SSH user on the remote backup server |
+| `BACKUP_REMOTE_PATH` | Path on the remote backup server |
+| `BACKUP_SSH_KEY` | Path to SSH private key for backup rsync |
 
 ---
 
