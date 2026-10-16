@@ -27,5 +27,17 @@ gitlab_rails['rack_attack_git_basic_auth'] = {
 }
 gitlab_rails['usage_ping_enabled'] = false
 
+# ---------- Outbound mail (company SMTP) ----------
+gitlab_rails['smtp_enable']               = true
+gitlab_rails['smtp_address']              = ENV.fetch('SMTP_ADDRESS')
+gitlab_rails['smtp_port']                 = ENV.fetch('SMTP_PORT', '587').to_i
+gitlab_rails['smtp_user_name']            = ENV.fetch('SMTP_USER')
+gitlab_rails['smtp_password']             = ENV.fetch('SMTP_PASSWORD')
+gitlab_rails['smtp_domain']               = 'ablenet.co.jp'
+gitlab_rails['smtp_authentication']       = 'login'
+gitlab_rails['smtp_enable_starttls_auto'] = true
+gitlab_rails['gitlab_email_from']         = 'noreply@ablenet.co.jp'
+gitlab_rails['gitlab_email_reply_to']     = 'noreply@ablenet.co.jp'
+
 # ---------- Backups: keep 7 days on this server ----------
 gitlab_rails['backup_keep_time'] = 604800
