@@ -29,7 +29,6 @@ echo "GitLab firewall (IPv4): only ${ALLOWED_IPS} can reach ports 80, 443, ${GIT
 # IPv6: block all traffic to GitLab ports (company IPs are IPv4 only)
 ip6tables -N GITLAB6 2>/dev/null || ip6tables -F GITLAB6
 ip6tables -A GITLAB6 -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
-ip6tables -A GITLAB6 -i docker0 -j RETURN
 ip6tables -A GITLAB6 -i br-+ -j RETURN
 ip6tables -A GITLAB6 -j DROP
 

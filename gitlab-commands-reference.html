@@ -58,7 +58,7 @@
     <tr><td><code>docker compose config</code></td><td>Show resolved compose config (variable substitution check)</td></tr>
   </table>
 
-  <div class="note">Always run these from <code>/home/youruser/gitlab</code> where <code>docker-compose.yml</code> lives.</div>
+  <div class="note">Always run these from <code>/opt/gitlab</code> where <code>docker-compose.yml</code> lives.</div>
 
   <!-- ═══════════════════════════════════════════════════ -->
   <h2>2. Logs &amp; Monitoring</h2>
@@ -116,13 +116,12 @@
   </table>
 
   <!-- ═══════════════════════════════════════════════════ -->
-  <h2>6. Firewall (UFW)</h2>
+  <h2>6. Firewall</h2>
+  <div class="warn"><strong>Docker bypasses UFW for ports 80, 443, 2222.</strong> UFW only controls port 22 (SSH). GitLab ports are controlled by the iptables DOCKER-USER chain via <code>/opt/gitlab/firewall.sh</code>.</div>
 
   <table>
     <tr><th width="42%">Command</th><th>What it does</th></tr>
     <tr><td><code>sudo ufw status numbered</code></td><td>List all rules with numbers</td></tr>
-    <tr><td><code>sudo ufw allow 80/tcp</code></td><td>Open port 80 (required for Let's Encrypt)</td></tr>
-    <tr><td><code>sudo ufw allow 443/tcp</code></td><td>Open port 443 (HTTPS)</td></tr>
     <tr><td><code>sudo ufw allow from 1.2.3.4 to any port 22</code></td><td>Allow SSH from specific IP only</td></tr>
     <tr><td><code>sudo ufw delete 3</code></td><td>Delete rule number 3</td></tr>
     <tr><td><code>sudo ufw reload</code></td><td>Apply rule changes</td></tr>
@@ -135,7 +134,7 @@
     <tr><th width="42%">Command</th><th>What it does</th></tr>
     <tr><td><code>docker compose pull</code></td><td>Pull new image version</td></tr>
     <tr><td><code>docker compose down && docker compose up -d</code></td><td>Recreate container with new image</td></tr>
-    <tr><td><code>docker exec -it gitlab gitlab-rake db:migrate</code></td><td>Run database migrations after upgrade</td></tr>
+    <tr><td><code>docker exec -it gitlab gitlab-rake db:migrate STATUS</code></td><td>Check migration status (Omnibus runs migrations automatically on startup)</td></tr>
     <tr><td><code>docker images | grep gitlab</code></td><td>List downloaded GitLab images</td></tr>
     <tr><td><code>docker image prune -f</code></td><td>Remove old unused images to free disk</td></tr>
   </table>
@@ -166,14 +165,14 @@
     <tr><td>Container keeps restarting</td><td><code>docker logs --tail 30 gitlab</code> — check for config errors</td></tr>
     <tr><td>Out of memory</td><td><code>free -h</code> and <code>docker stats gitlab</code></td></tr>
     <tr><td>Disk full</td><td><code>df -h</code> then <code>du -sh /srv/gitlab/*</code></td></tr>
-    <tr><td>SSH clone not working</td><td>Check port 2222 is open: <code>sudo ufw status</code></td></tr>
+    <tr><td>SSH clone not working</td><td>Port 2222 is Docker-controlled, not UFW. Check: <code>sudo iptables -L DOCKER-USER -n --line-numbers</code></td></tr>
     <tr><td>Config change not applied</td><td><code>docker exec -it gitlab gitlab-ctl reconfigure</code></td></tr>
   </table>
 
   <!-- ═══════════════════════════════════════════════════ -->
   <h2>10. What to Do After Changing Each Config File</h2>
 
-  <div class="note"><strong>Rule of thumb:</strong> <code>.env</code> changes need a full container restart. <code>omnibus_config.rb</code> changes only need reconfigure. Firewall changes need ufw reload.</div>
+  <div class="note"><strong>Rule of thumb:</strong> <code>.env</code> changes need a full container restart. <code>omnibus_config.rb</code> changes only need reconfigure. Firewall changes need <code>sudo bash /opt/gitlab/firewall.sh</code> (not ufw reload — Docker ports bypass UFW).</div>
 
   <h3>Changing .env (EXTERNAL_URL, BIND_IP, GITLAB_VERSION, etc.)</h3>
   <table>

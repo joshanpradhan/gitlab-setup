@@ -36,7 +36,7 @@ Internet
     └─ Docker Engine
             └─ container: gitlab  (gitlab/gitlab-ce:19.4.2-ce.0)
                     ├─ port 80   → HTTP web UI
-                    ├─ port 443  → HTTPS (disabled for now)
+                    ├─ port 443  → HTTPS (Let's Encrypt)
                     ├─ port 2222 → Git over SSH
                     └─ volumes
                             ├─ /srv/gitlab/config  → GitLab config & secrets
@@ -78,7 +78,7 @@ gitlab-setup/
   - `postgresql shared_buffers = 256 MB`
   - Prometheus monitoring, Kubernetes agent, and Docker registry all **disabled** (unused, save RAM)
 - Backups retained on disk for **7 days** (`backup_keep_time = 604800`).
-- Rack Attack brute-force protection enabled (10 failed logins → 10 min ban).
+- Rack Attack brute-force protection enabled (5 failed logins → 1 hour ban).
 
 ---
 
@@ -181,7 +181,9 @@ cp /path/to/TIMESTAMP_gitlab_backup.tar /srv/gitlab/data/backups/
 chmod 600 /srv/gitlab/data/backups/TIMESTAMP_gitlab_backup.tar
 
 # 3. Restore the config archive (contains secrets)
-tar -xzf /path/to/config-YYYY-MM-DD_HHMM.tgz -C /
+# The archive stores paths as relative (config/... and gitlab/...) so extract each separately:
+tar -xzf /path/to/config-YYYY-MM-DD_HHMM.tgz -C /srv/gitlab config
+tar -xzf /path/to/config-YYYY-MM-DD_HHMM.tgz -C /opt gitlab
 
 # 4. Run the restore (replace TIMESTAMP with the actual backup filename prefix)
 docker exec -it gitlab gitlab-backup restore BACKUP=TIMESTAMP
