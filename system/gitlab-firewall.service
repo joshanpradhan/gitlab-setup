@@ -1,0 +1,13 @@
+[Unit]
+Description=GitLab firewall (DOCKER-USER rules)
+After=docker.service
+Requires=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/gitlab/firewall.sh
+
+[Install]
+WantedBy=multi-user.target docker.service

@@ -1,0 +1,36 @@
+services:
+  gitlab:
+    image: gitlab/gitlab-ce:${GITLAB_VERSION}
+    container_name: gitlab
+    hostname: gitlab
+    restart: unless-stopped
+    shm_size: 256m
+    stop_grace_period: 2m
+    environment:
+      GITLAB_OMNIBUS_CONFIG: "from_file('/omnibus_config.rb')"
+      EXTERNAL_URL: ${EXTERNAL_URL}
+      GITLAB_SSH_PORT: ${GITLAB_SSH_PORT}
+      TZ: ${TZ}
+    ports:
+      - "${BIND_IP}:80:80"
+      - "${BIND_IP}:443:443"
+      - "${BIND_IP}:${GITLAB_SSH_PORT}:22"
+    volumes:
+      - ./omnibus_config.rb:/omnibus_config.rb:ro
+      - ${DATA_DIR}/config:/etc/gitlab
+      - ${DATA_DIR}/logs:/var/log/gitlab
+      - ${DATA_DIR}/data:/var/opt/gitlab
+    deploy:
+      resources:
+        limits:
+          memory: ${GITLAB_MEMORY_LIMIT}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks: [gitlab]
+
+networks:
+  gitlab:
+    name: gitlab
