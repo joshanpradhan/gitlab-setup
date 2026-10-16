@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Checks GitLab's health every 15 min; reports to Healthchecks.io
+set -euo pipefail
 source /opt/gitlab/.env
 : "${PING_URL:?PING_URL is not set in /opt/gitlab/.env}"
 problems=""
@@ -11,9 +12,11 @@ status=$(docker inspect --format '{{.State.Health.Status}}' gitlab 2>/dev/null |
 # 2. Killed for lack of memory?
 [ "$(docker inspect --format '{{.State.OOMKilled}}' gitlab 2>/dev/null)" = "false" ] || problems+="GitLab was OOM-killed\n"
 
-# 3. Disk over 80%?
+# 3. Disk over 80%? (check both OS root and GitLab data partition)
 disk=$(df --output=pcent / | tail -1 | tr -dc '0-9')
-[ "$disk" -lt 80 ] || problems+="Disk ${disk}% full\n"
+[ "$disk" -lt 80 ] || problems+="Root disk ${disk}% full\n"
+data_disk=$(df --output=pcent "${DATA_DIR:-/srv/gitlab}" | tail -1 | tr -dc '0-9')
+[ "$data_disk" -lt 80 ] || problems+="Data disk ${data_disk}% full (${DATA_DIR:-/srv/gitlab})\n"
 
 # 4. Free memory under 300 MB?
 mem=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)

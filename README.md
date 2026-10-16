@@ -3,7 +3,7 @@
 ## Overview
 
 A single-server GitLab Community Edition instance running inside Docker on a Linux VPS.
-Sized for **4 GB RAM / 5 developers**. HTTP-only for now; HTTPS/domain upgrade is planned.
+Sized for **4 GB RAM / 5 developers**. HTTPS enabled via Let's Encrypt on DuckDNS domain.
 
 ---
 
@@ -12,7 +12,7 @@ Sized for **4 GB RAM / 5 developers**. HTTP-only for now; HTTPS/domain upgrade i
 | Item | Value |
 |---|---|
 | Server public IP | `61.195.99.22` |
-| GitLab web URL | `http://61.195.99.22` |
+| GitLab web URL | `https://gitlab-ablenet.duckdns.org` |
 | GitLab SSH (git clone) | port `2222` |
 | Server SSH (admin) | port `22` |
 | Timezone | Asia/Tokyo |
@@ -105,7 +105,9 @@ Incoming TCP → port 80 / 443 / 2222
         └── everything else     → DROP
 ```
 
-`ALLOWED_IPS` is set in `.env`. Currently `0.0.0.0/0` (open) for initial testing — **tighten this before production**.
+`ALLOWED_IPS` is set in `.env`. Set to office IP CIDR (e.g. `203.181.13.149/32`) for production.
+
+> **Note on UFW + Docker:** UFW rules for ports 80/443 have **no effect** on Docker-exposed ports — Docker writes DNAT rules that bypass UFW entirely. Access control for GitLab ports is enforced exclusively by the `DOCKER-USER` / `GITLAB` iptables chain above, not by UFW.
 
 `firewall.sh` is run automatically on boot by the systemd unit `gitlab-firewall.service`
 (which is tied to `docker.service` so it fires after Docker starts).
@@ -171,9 +173,18 @@ docker compose logs -f --tail=100
 ```
 
 ### Upgrade GitLab
-1. Edit `GITLAB_VERSION` in `.env` (check GitLab upgrade path docs first).
-2. Run a manual backup.
-3. `docker compose pull && docker compose up -d`
+
+> **Warning:** GitLab cannot skip major versions. You must upgrade sequentially:
+> 15.x → 16.x → 17.x → 18.x → 19.x. Check the required path at:
+> https://gitlab-com.gitlab.io/support/toolbox/upgrade-path/
+
+1. Check the upgrade path tool above for your current → target version.
+2. Run a manual backup first: `/opt/gitlab/backup.sh`
+3. Edit `GITLAB_VERSION` in `.env` to the **next** version in the path.
+4. `docker compose pull && docker compose down && docker compose up -d`
+5. Watch logs: `docker logs -f gitlab`
+6. Verify: `docker exec -it gitlab gitlab-rake gitlab:check`
+7. Repeat steps 3–6 for each version step until you reach the target.
 
 ---
 
@@ -197,7 +208,23 @@ Copy `.env.example` → `.env` and fill in:
 
 ## Planned / Future Steps
 
+- [x] Add a domain name and enable Let's Encrypt (`letsencrypt['enable'] = true`)
+- [x] Ship backup archives to off-server storage (rsync to remote server)
 - [ ] Move server to private VPS IP, set `BIND_IP=0.0.0.0`, tighten `ALLOWED_IPS`
-- [ ] Add a domain name and enable Let's Encrypt (`letsencrypt['enable'] = true`)
-- [ ] Ship backup archives to off-server storage (S3, Backblaze, etc.)
+- [ ] Switch from DuckDNS to company domain with company-issued SSL cert
 - [ ] Enable Docker Registry if needed (`registry['enable'] = true`)
+
+---
+
+## SSH Hardening
+
+Deploy `system/etc/ssh/sshd_config.d/01-hardening.conf` to `/etc/ssh/sshd_config.d/` on the server:
+
+```bash
+sudo cp /opt/gitlab/system/etc/ssh/sshd_config.d/01-hardening.conf /etc/ssh/sshd_config.d/
+sudo sshd -t          # test config before reloading
+sudo systemctl reload sshd
+```
+
+> **Important:** Ensure your SSH public key is in `~/.ssh/authorized_keys` before deploying.
+> Setting `PasswordAuthentication no` without a key will lock you out.

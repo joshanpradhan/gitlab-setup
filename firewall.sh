@@ -24,4 +24,18 @@ for port in 80 443 "$GITLAB_SSH_PORT"; do
   iptables -C DOCKER-USER "${rule[@]}" 2>/dev/null || iptables -I DOCKER-USER "${rule[@]}"
 done
 
-echo "GitLab firewall: only ${ALLOWED_IPS} can reach ports 80, 443, ${GITLAB_SSH_PORT}"
+echo "GitLab firewall (IPv4): only ${ALLOWED_IPS} can reach ports 80, 443, ${GITLAB_SSH_PORT}"
+
+# IPv6: block all traffic to GitLab ports (company IPs are IPv4 only)
+ip6tables -N GITLAB6 2>/dev/null || ip6tables -F GITLAB6
+ip6tables -A GITLAB6 -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
+ip6tables -A GITLAB6 -i docker0 -j RETURN
+ip6tables -A GITLAB6 -i br-+ -j RETURN
+ip6tables -A GITLAB6 -j DROP
+
+for port in 80 443 "$GITLAB_SSH_PORT"; do
+  rule=(-p tcp -m conntrack --ctorigdstport "$port" -j GITLAB6)
+  ip6tables -C DOCKER-USER "${rule[@]}" 2>/dev/null || ip6tables -I DOCKER-USER "${rule[@]}"
+done
+
+echo "GitLab firewall (IPv6): all traffic to ports 80, 443, ${GITLAB_SSH_PORT} blocked"
