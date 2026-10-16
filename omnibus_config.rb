@@ -28,6 +28,8 @@ gitlab_rails['rack_attack_git_basic_auth'] = {
 gitlab_rails['usage_ping_enabled'] = false
 gitlab_rails['gravatar_enabled'] = false
 gitlab_rails['gitlab_signup_enabled'] = false
+gitlab_rails['gitlab_default_can_create_group'] = false
+gitlab_rails['allow_local_requests_from_web_hooks_and_services'] = false
 
 # ---------- Two-factor authentication ----------
 gitlab_rails['require_two_factor_authentication'] = true

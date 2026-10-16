@@ -19,6 +19,8 @@ services:
       - ${DATA_DIR}/config:/etc/gitlab
       - ${DATA_DIR}/logs:/var/log/gitlab
       - ${DATA_DIR}/data:/var/opt/gitlab
+    security_opt:
+      - no-new-privileges:true
     ulimits:
       nofile:
         soft: 65536
