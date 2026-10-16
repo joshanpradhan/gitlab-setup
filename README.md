@@ -237,6 +237,8 @@ Copy `.env.example` → `.env` and fill in:
 | `DATA_DIR` | Host path for persistent GitLab data |
 | `TZ` | Container timezone |
 | `GITLAB_MEMORY_LIMIT` | Docker memory cap for the container |
+| `GITLAB_CPU_LIMIT` | Docker CPU limit (e.g. `2.0` for 2 cores) |
+| `GITLAB_ROOT_PASSWORD` | Initial root password — set before first launch or GitLab generates one with a 24h expiry window |
 | `GITLAB_ADMIN_EMAIL` | Admin email for Let's Encrypt expiry notices |
 | `SMTP_ADDRESS` | SMTP server hostname |
 | `SMTP_PORT` | SMTP port (587 for STARTTLS, 465 for SSL) |

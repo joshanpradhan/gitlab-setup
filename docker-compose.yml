@@ -10,6 +10,7 @@ services:
       - .env
     environment:
       GITLAB_OMNIBUS_CONFIG: "from_file('/omnibus_config.rb')"
+      GITLAB_ROOT_PASSWORD: ${GITLAB_ROOT_PASSWORD}
     ports:
       - "${BIND_IP}:80:80"
       - "${BIND_IP}:443:443"
@@ -35,7 +36,7 @@ services:
       resources:
         limits:
           memory: ${GITLAB_MEMORY_LIMIT}
-          cpus: '2.0'
+          cpus: '${GITLAB_CPU_LIMIT}'
     logging:
       driver: json-file
       options:
