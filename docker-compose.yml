@@ -19,6 +19,10 @@ services:
       - ${DATA_DIR}/config:/etc/gitlab
       - ${DATA_DIR}/logs:/var/log/gitlab
       - ${DATA_DIR}/data:/var/opt/gitlab
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
     deploy:
       resources:
         limits:

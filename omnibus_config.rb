@@ -26,6 +26,7 @@ gitlab_rails['rack_attack_git_basic_auth'] = {
   'maxretry' => 5, 'findtime' => 60, 'bantime' => 3600
 }
 gitlab_rails['usage_ping_enabled'] = false
+gitlab_rails['gravatar_enabled'] = false
 gitlab_rails['gitlab_signup_enabled'] = false
 
 # ---------- Two-factor authentication ----------

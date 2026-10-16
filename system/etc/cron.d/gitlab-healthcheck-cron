@@ -1,1 +1,2 @@
+MAILTO=""
 */15 * * * * root /opt/gitlab/healthcheck.sh >> /var/log/gitlab-healthcheck.log 2>&1

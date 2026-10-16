@@ -11,7 +11,6 @@ Sized for **4 GB RAM / 5 developers**. HTTPS enabled via Let's Encrypt on DuckDN
 
 | Item | Value |
 |---|---|
-| Server public IP | `61.195.99.22` |
 | GitLab web URL | `https://gitlab-ablenet.duckdns.org` |
 | GitLab SSH (git clone) | port `2222` |
 | Server SSH (admin) | port `22` |
@@ -165,6 +164,34 @@ docker compose logs -f --tail=100
 ### Run a manual backup
 ```bash
 /opt/gitlab/backup.sh
+```
+
+### Restore from backup
+
+> **Before you start:** you need both the GitLab data backup (`*_gitlab_backup.tar`) AND the config archive (`config-*.tgz`). The config archive contains `gitlab-secrets.json` which is required to decrypt CI variables and 2FA keys — without it the data backup alone is not enough.
+
+```bash
+# 1. Bring up a clean GitLab container (same version as the backup)
+docker compose up -d
+docker exec -it gitlab gitlab-ctl stop puma
+docker exec -it gitlab gitlab-ctl stop sidekiq
+
+# 2. Copy the data backup into the container's backup directory
+cp /path/to/TIMESTAMP_gitlab_backup.tar /srv/gitlab/data/backups/
+chmod 600 /srv/gitlab/data/backups/TIMESTAMP_gitlab_backup.tar
+
+# 3. Restore the config archive (contains secrets)
+tar -xzf /path/to/config-YYYY-MM-DD_HHMM.tgz -C /
+
+# 4. Run the restore (replace TIMESTAMP with the actual backup filename prefix)
+docker exec -it gitlab gitlab-backup restore BACKUP=TIMESTAMP
+
+# 5. Reconfigure and restart
+docker exec -it gitlab gitlab-ctl reconfigure
+docker exec -it gitlab gitlab-ctl restart
+
+# 6. Verify
+docker exec -it gitlab gitlab-rake gitlab:check
 ```
 
 ### Re-apply firewall rules (e.g. after reboot without systemd)
