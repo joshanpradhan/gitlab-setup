@@ -23,11 +23,12 @@ services:
       resources:
         limits:
           memory: ${GITLAB_MEMORY_LIMIT}
+          cpus: '2.0'
     logging:
       driver: json-file
       options:
-        max-size: "10m"
-        max-file: "3"
+        max-size: "50m"
+        max-file: "10"
     networks: [gitlab]
 
 networks:

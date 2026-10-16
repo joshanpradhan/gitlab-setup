@@ -2,7 +2,7 @@
 # Daily GitLab backup: data (gitlab-backup) + system files + config/secrets (tar)
 set -euo pipefail
 source /opt/gitlab/.env
-BACKUP_DIR=/srv/gitlab/data/backups
+BACKUP_DIR="${DATA_DIR}/data/backups"
 SYSTEM_DIR=/opt/gitlab/system
 
 # System files that live outside /opt/gitlab and /srv/gitlab

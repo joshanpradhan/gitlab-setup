@@ -8,7 +8,7 @@ letsencrypt['enable'] = true
 letsencrypt['auto_renew'] = true
 letsencrypt['auto_renew_hour'] = 3
 letsencrypt['auto_renew_minute'] = 30
-letsencrypt['contact_emails'] = ['pradhan@ablenet.co.jp']
+letsencrypt['contact_emails'] = [ENV.fetch('GITLAB_ADMIN_EMAIL')]
 
 # ---------- Performance: 4 GB server, 5 developers ----------
 puma['worker_processes'] = 0              # one web process (saves ~1 GB)
@@ -23,10 +23,19 @@ gitaly['env']       = { 'MALLOC_CONF' => 'dirty_decay_ms:1000,muzzy_decay_ms:100
 # ---------- Security ----------
 gitlab_rails['rack_attack_git_basic_auth'] = {
   'enabled' => true, 'ip_whitelist' => ['127.0.0.1'],
-  'maxretry' => 10, 'findtime' => 60, 'bantime' => 600
+  'maxretry' => 5, 'findtime' => 60, 'bantime' => 3600
 }
 gitlab_rails['usage_ping_enabled'] = false
 gitlab_rails['gitlab_signup_enabled'] = false
+
+# ---------- Two-factor authentication ----------
+gitlab_rails['require_two_factor_authentication'] = true
+gitlab_rails['two_factor_grace_period'] = 48
+
+# ---------- TLS hardening ----------
+nginx['ssl_protocols'] = 'TLSv1.2 TLSv1.3'
+nginx['ssl_ciphers'] = 'ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384'
+nginx['ssl_prefer_server_ciphers'] = 'on'
 
 # ---------- Outbound mail (company SMTP) ----------
 gitlab_rails['smtp_enable']               = true
