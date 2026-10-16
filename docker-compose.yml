@@ -6,15 +6,10 @@ services:
     restart: unless-stopped
     shm_size: 256m
     stop_grace_period: 2m
+    env_file:
+      - .env
     environment:
       GITLAB_OMNIBUS_CONFIG: "from_file('/omnibus_config.rb')"
-      EXTERNAL_URL: ${EXTERNAL_URL}
-      GITLAB_SSH_PORT: ${GITLAB_SSH_PORT}
-      TZ: ${TZ}
-      SMTP_ADDRESS: ${SMTP_ADDRESS}
-      SMTP_PORT: ${SMTP_PORT}
-      SMTP_USER: ${SMTP_USER}
-      SMTP_PASSWORD: ${SMTP_PASSWORD}
     ports:
       - "${BIND_IP}:80:80"
       - "${BIND_IP}:443:443"

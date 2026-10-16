@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Daily GitLab backup: data (gitlab-backup) + system files + config/secrets (tar)
 set -euo pipefail
+source /opt/gitlab/.env
 BACKUP_DIR=/srv/gitlab/data/backups
 SYSTEM_DIR=/opt/gitlab/system
 
@@ -34,5 +35,14 @@ chmod 600 "$BACKUP_DIR"/config-*.tgz
 
 # 4. Keep config archives for 7 days too
 find "$BACKUP_DIR" -name 'config-*.tgz' -mtime +7 -delete
+
+# 5. Sync to remote server (runs only if BACKUP_REMOTE_HOST is set in .env)
+if [ -n "${BACKUP_REMOTE_HOST:-}" ]; then
+  rsync -az --delete \
+    -e "ssh -o StrictHostKeyChecking=no -i ${BACKUP_SSH_KEY:-/root/.ssh/id_rsa}" \
+    "$BACKUP_DIR/" \
+    "${BACKUP_REMOTE_USER:-backup}@${BACKUP_REMOTE_HOST}:${BACKUP_REMOTE_PATH:-/backup/gitlab}/"
+  echo "$(date '+%F %T') remote sync OK → ${BACKUP_REMOTE_HOST}"
+fi
 
 echo "$(date '+%F %T') backup OK"
