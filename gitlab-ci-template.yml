@@ -1,0 +1,105 @@
+# .gitlab-ci.yml — copy this file to the ROOT of your application repository
+#
+# Runner architecture:
+#   ci     tag → Runner on GitLab VPS (shell executor, runs lint/test)
+#   deploy tag → Runner on App Server (shell executor, runs deploy)
+#
+# Both are shell executors — NO Docker-in-Docker needed, no 'image:' in jobs.
+# The 'deploy' Runner already runs on the App Server, so git + docker compose
+# commands execute there directly — no SSH hop required.
+#
+# One-time GitLab UI steps (Settings → CI/CD → Variables, Protected + Masked):
+#   DEPLOY_APP_DIR    /opt/myapp            (production checkout path)
+#   STAGING_APP_DIR   /opt/myapp-staging    (staging checkout path)
+#   DEV_APP_DIR       /opt/myapp-dev        (dev checkout path)
+#
+# Branch → Environment mapping:
+#   feature/* → CI tests only, no deploy
+#   develop   → auto-deploy to DEV
+#   staging   → auto-deploy to STAGING
+#   main      → MANUAL click to deploy to PRODUCTION
+#   hotfix/*  → MR to main → manual deploy → then MR hotfix back to develop
+
+stages:
+  - lint
+  - test
+  - deploy
+
+# ── 1. Lint ───────────────────────────────────────────────────────────────────
+# Runs on the GitLab VPS CI runner (needs the app runtime installed there).
+# Adjust the script line for your stack:
+#   Node:   npm ci && npm run lint
+#   Python: pip install -r requirements.txt && flake8 .
+#   PHP:    composer install && ./vendor/bin/phpcs
+lint:
+  stage: lint
+  tags: [ci]
+  script:
+    - npm ci --prefer-offline
+    - npm run lint
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH'
+
+# ── 2. Test ───────────────────────────────────────────────────────────────────
+test:
+  stage: test
+  tags: [ci]
+  script:
+    - npm ci --prefer-offline
+    - npm test
+  coverage: '/Lines\s*:\s*(\d+\.?\d*)%/'
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH'
+
+# ── 3a. Deploy to DEV (automatic on every push to develop) ────────────────────
+deploy:dev:
+  stage: deploy
+  tags: [deploy]                  # runs on App Server runner
+  environment:
+    name: development
+    url: http://localhost:3001     # adjust to your dev app URL
+  script:
+    - cd "$DEV_APP_DIR"
+    - git fetch origin
+    - git reset --hard origin/develop
+    - docker compose pull
+    - docker compose up -d --remove-orphans
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+
+# ── 3b. Deploy to STAGING (automatic on every push to staging) ────────────────
+deploy:staging:
+  stage: deploy
+  tags: [deploy]
+  environment:
+    name: staging
+    url: https://stage.ablenet.co.jp
+  script:
+    - cd "$STAGING_APP_DIR"
+    - git fetch origin
+    - git reset --hard origin/staging
+    - docker compose pull
+    - docker compose up -d --remove-orphans
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "staging"'
+
+# ── 3c. Deploy to PRODUCTION (manual click required) ──────────────────────────
+deploy:prod:
+  stage: deploy
+  tags: [deploy]
+  environment:
+    name: production
+    url: https://ablenet.co.jp
+  when: manual                    # ← operator clicks ▶ in GitLab UI to release
+  script:
+    - cd "$DEPLOY_APP_DIR"
+    - git fetch origin
+    - git reset --hard origin/main
+    - docker compose pull
+    - docker compose up -d --remove-orphans
+    # Uncomment if you have database migrations:
+    # - docker compose exec -T app npm run migrate
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'

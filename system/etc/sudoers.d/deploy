@@ -1,0 +1,8 @@
+# Sudoers rule for the GitLab Runner deploy user.
+# Allows docker compose without a full sudo password.
+# Deploy to: /etc/sudoers.d/deploy   chmod 440
+#
+# Validate before installing: visudo -cf /etc/sudoers.d/deploy
+
+deploy ALL=(ALL) NOPASSWD: /usr/bin/docker compose *
+deploy ALL=(ALL) NOPASSWD: /usr/local/bin/docker-compose *

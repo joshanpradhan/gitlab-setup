@@ -152,6 +152,119 @@ Checks six conditions and reports to **Healthchecks.io** (`PING_URL` in `.env`):
 
 ---
 
+## CI/CD Setup (Phase 2)
+
+Automates code flow: `developer push → CI tests → auto-deploy to dev/staging → manual deploy to production`.
+
+### Architecture
+
+Two GitLab Runners are used:
+
+| Runner tag | Where it runs | Purpose |
+|---|---|---|
+| `ci` | GitLab VPS | Lint and test jobs |
+| `deploy` | App Server (ablenet.co.jp) | Deploy jobs — runs git + docker commands directly |
+
+Both use **shell executor** — no Docker-in-Docker, no extra SSH hop from the Runner.
+
+### Step 1 — Register a CI Runner on the GitLab VPS
+
+```bash
+# On the GitLab VPS:
+curl -fsSL https://packages.gitlab.com/install/repositories/runner/gitlab-runner/script.deb.sh | sudo bash
+sudo apt-get install -y gitlab-runner
+
+# Get the token: GitLab → Project → Settings → CI/CD → Runners → New project runner
+# Set tag: ci
+sudo gitlab-runner register \
+  --non-interactive \
+  --url "https://gitlab-ablenet.duckdns.org" \
+  --token "<PASTE_TOKEN_HERE>" \
+  --executor shell \
+  --description "gitlab-vps-ci" \
+  --tag-list ci \
+  --run-untagged false
+```
+
+### Step 2 — Set up the Deploy Runner on the App Server
+
+```bash
+# Copy runner-setup.sh to the App Server, then:
+sudo bash runner-setup.sh
+```
+
+The script installs GitLab Runner, creates the `deploy` Linux user, generates an SSH key for git clone, creates app directories, and prints the exact `gitlab-runner register` command to run with your token.
+
+After running the script, follow the printed steps:
+1. Add the deploy public key to GitLab → Project → Settings → Repository → Deploy keys
+2. Pre-clone the app repo into `/opt/myapp`, `/opt/myapp-staging`, `/opt/myapp-dev`
+3. Register the Runner using the printed command
+4. Edit `/etc/gitlab-runner/config.toml` and set `user = "deploy"` in the `[[runners]]` block
+5. `sudo systemctl restart gitlab-runner`
+
+### Step 3 — Add CI/CD Variables
+
+GitLab → Project → Settings → CI/CD → Variables (set Protected + Masked where shown):
+
+| Variable | Example value | Protected |
+|---|---|---|
+| `DEPLOY_APP_DIR` | `/opt/myapp` | Yes |
+| `STAGING_APP_DIR` | `/opt/myapp-staging` | Yes |
+| `DEV_APP_DIR` | `/opt/myapp-dev` | No |
+
+### Step 4 — Set Branch Protection Rules
+
+GitLab → Project → Settings → Repository → Protected branches:
+
+| Branch | Allowed to push | Allowed to merge |
+|---|---|---|
+| `main` | No one (MR only) | Maintainers |
+| `staging` | No one (MR only) | Developers+ |
+
+### Step 5 — Add `.gitlab-ci.yml` to the Application Repo
+
+```bash
+# In your application repository root:
+cp /opt/gitlab/gitlab-ci-template.yml .gitlab-ci.yml
+```
+
+Adjust the lint/test `script:` lines to match your stack (Node, Python, PHP, etc.).
+Commit and push to `develop` to trigger the first pipeline.
+
+### Branch → Environment Mapping
+
+| Branch | CI runs | Deploys to | Gate |
+|---|---|---|---|
+| `feature/*` | lint + test | — | automatic |
+| `develop` | lint + test | DEV (`$DEV_APP_DIR`) | automatic |
+| `staging` | lint + test | STAGING (`$STAGING_APP_DIR`) | automatic |
+| `main` | lint + test | PRODUCTION (`$DEPLOY_APP_DIR`) | **manual click** |
+| `hotfix/*` | lint + test | — | MR → main → manual |
+
+### Emergency Hotfix Procedure
+
+```bash
+# 1. Branch from main (NOT develop)
+git checkout -b hotfix/fix-name main
+
+# 2. Apply the fix, commit, push
+git push origin hotfix/fix-name
+
+# 3. Open MR → main in GitLab (quick review, skip staging)
+# 4. After merge → pipeline runs → click ▶ deploy:prod in GitLab UI
+# 5. Verify the fix on production
+
+# 6. CRITICAL: merge hotfix back to develop within 24 hours
+git checkout develop
+git merge hotfix/fix-name
+git push origin develop
+# or open a second MR: hotfix/fix-name → develop
+```
+
+> **Warning:** Skipping step 6 causes `main` and `develop` to permanently diverge.
+
+---
+
 ## Day-to-Day Operations
 
 ### Start / stop GitLab
@@ -258,6 +371,8 @@ Copy `.env.example` → `.env` and fill in:
 
 - [x] Add a domain name and enable Let's Encrypt (`letsencrypt['enable'] = true`)
 - [x] Ship backup archives to off-server storage (rsync to remote server)
+- [x] CI/CD pipeline template + Runner setup script (`gitlab-ci-template.yml`, `runner-setup.sh`)
+- [ ] Install and register GitLab Runners (CI on VPS, deploy on App Server) — see CI/CD Setup section
 - [ ] Move server to private VPS IP, set `BIND_IP=0.0.0.0`, tighten `ALLOWED_IPS`
 - [ ] Switch from DuckDNS to company domain with company-issued SSL cert
 - [ ] Enable Docker Registry if needed (`registry['enable'] = true`)

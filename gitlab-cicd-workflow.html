@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>GitLab — Dev / Stage / Prod Workflow</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: #0d1117;
+  color: #e2e8f0;
+  padding: 36px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+h1 { font-size: 20px; font-weight: 700; color: #f1f5f9; margin-bottom: 4px; text-align: center; }
+.subtitle { font-size: 12px; color: #64748b; margin-bottom: 32px; text-align: center; }
+
+/* ── Section titles ── */
+.section-title {
+  font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 1.2px; color: #475569; margin-bottom: 14px;
+  display: flex; align-items: center; gap: 8px;
+}
+.section-title::before, .section-title::after {
+  content: ''; flex: 1; height: 1px; background: #1e2a3a;
+}
+
+/* ──────────────────────────────
+   SECTION 1 — BRANCH STRATEGY
+────────────────────────────── */
+.branch-track {
+  max-width: 1080px; width: 100%;
+  background: #111827; border-radius: 12px; border: 1px solid #1e2a3a;
+  padding: 24px 28px; margin-bottom: 24px;
+}
+.branch-row {
+  display: flex; align-items: center; gap: 0;
+  margin-bottom: 18px; position: relative;
+}
+.branch-row:last-child { margin-bottom: 0; }
+.branch-label {
+  width: 120px; flex-shrink: 0;
+  font-size: 11px; font-weight: 700;
+  padding: 5px 10px; border-radius: 5px;
+  text-align: center;
+}
+.bl-feat   { background: rgba(100,116,139,0.15); color: #94a3b8; border: 1px solid rgba(100,116,139,0.3); }
+.bl-dev    { background: rgba(59,130,246,0.12);  color: #60a5fa; border: 1px solid rgba(59,130,246,0.3);  }
+.bl-stage  { background: rgba(245,158,11,0.12);  color: #fbbf24; border: 1px solid rgba(245,158,11,0.3);  }
+.bl-main   { background: rgba(16,185,129,0.12);  color: #34d399; border: 1px solid rgba(16,185,129,0.3);  }
+
+.branch-line {
+  flex: 1; height: 2px; margin: 0 6px; position: relative;
+}
+.bl-feat .line, .branch-line.feat-line   { background: #475569; }
+.branch-line.dev-line   { background: #3b82f6; }
+.branch-line.stage-line { background: #f59e0b; }
+.branch-line.main-line  { background: #10b981; }
+
+.commit {
+  width: 12px; height: 12px; border-radius: 50%;
+  border: 2px solid; flex-shrink: 0; position: relative;
+  cursor: default;
+}
+.commit-feat  { background: #1e293b; border-color: #64748b; }
+.commit-dev   { background: #1e3a5f; border-color: #3b82f6; }
+.commit-stage { background: #3d2a00; border-color: #f59e0b; }
+.commit-main  { background: #0d3324; border-color: #10b981; }
+
+.merge-arrow {
+  font-size: 13px; margin: 0 4px; color: #475569;
+}
+
+.tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 9px; font-weight: 700; padding: 2px 7px;
+  border-radius: 3px; text-transform: uppercase; letter-spacing: 0.4px;
+  flex-shrink: 0;
+}
+.tag-auto   { background: rgba(16,185,129,0.15);  color: #34d399; }
+.tag-manual { background: rgba(245,158,11,0.15);  color: #fbbf24; }
+.tag-mr     { background: rgba(139,92,246,0.15);  color: #a78bfa; }
+.tag-ci     { background: rgba(59,130,246,0.15);  color: #60a5fa; }
+
+/* ──────────────────────────────
+   SECTION 2 — PIPELINE STAGES
+────────────────────────────── */
+.pipeline-grid {
+  max-width: 1080px; width: 100%;
+  display: grid; grid-template-columns: 1fr 1fr 1fr;
+  gap: 14px; margin-bottom: 24px;
+}
+.pipeline-card {
+  background: #111827; border-radius: 10px;
+  border: 1px solid #1e2a3a; padding: 16px;
+}
+.pc-header {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
+}
+.pc-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.pc-title { font-size: 13px; font-weight: 700; color: #f1f5f9; }
+.pc-branch { font-size: 10px; color: #64748b; }
+.stage-chip {
+  display: flex; align-items: center; gap: 7px;
+  padding: 6px 8px; border-radius: 6px;
+  background: #1a2234; margin-bottom: 6px; border: 1px solid #232f43;
+}
+.stage-chip:last-child { margin-bottom: 0; }
+.stage-icon { font-size: 14px; flex-shrink: 0; }
+.stage-info { flex: 1; }
+.stage-name { font-size: 11px; font-weight: 600; color: #e2e8f0; }
+.stage-cmd  { font-size: 10px; color: #475569; font-family: monospace; }
+.stage-badge {
+  font-size: 9px; font-weight: 700; padding: 1px 5px;
+  border-radius: 3px; text-transform: uppercase; flex-shrink: 0;
+}
+.sb-auto   { background: rgba(16,185,129,0.15); color: #34d399; }
+.sb-manual { background: rgba(245,158,11,0.15); color: #fbbf24; }
+.sb-skip   { background: rgba(100,116,139,0.15);color: #64748b; }
+
+/* ──────────────────────────────
+   SECTION 3 — ENVIRONMENT MAP
+────────────────────────────── */
+.env-grid {
+  max-width: 1080px; width: 100%;
+  display: grid; grid-template-columns: 1fr 1fr 1fr;
+  gap: 14px; margin-bottom: 24px;
+}
+.env-card {
+  border-radius: 10px; padding: 16px;
+  border: 1.5px solid;
+}
+.env-dev   { background: rgba(59,130,246,0.06);  border-color: rgba(59,130,246,0.3); }
+.env-stage { background: rgba(245,158,11,0.06);  border-color: rgba(245,158,11,0.3); }
+.env-prod  { background: rgba(16,185,129,0.06);  border-color: rgba(16,185,129,0.3); }
+.env-name  { font-size: 14px; font-weight: 700; color: #f1f5f9; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.env-row   { font-size: 11px; color: #94a3b8; padding: 3px 0; display: flex; gap: 6px; }
+.env-key   { color: #64748b; flex-shrink: 0; width: 80px; }
+.env-val   { color: #cbd5e1; font-family: monospace; font-size: 10px; }
+
+/* ──────────────────────────────
+   SECTION 4 — CI YAML EXAMPLE
+────────────────────────────── */
+.yaml-block {
+  max-width: 1080px; width: 100%;
+  background: #0a0f1a; border-radius: 10px;
+  border: 1px solid #1e2a3a; margin-bottom: 24px; overflow: hidden;
+}
+.yaml-header {
+  background: #111827; padding: 10px 16px;
+  font-size: 11px; color: #64748b; font-weight: 700;
+  display: flex; align-items: center; gap: 8px;
+  border-bottom: 1px solid #1e2a3a;
+}
+.yaml-header code { color: #60a5fa; }
+pre {
+  padding: 16px 18px;
+  font-size: 11.5px;
+  line-height: 1.65;
+  font-family: 'Cascadia Code', 'Consolas', monospace;
+  overflow-x: auto;
+  color: #94a3b8;
+}
+.y-comment  { color: #3d4f6b; }
+.y-key      { color: #60a5fa; }
+.y-string   { color: #34d399; }
+.y-var      { color: #fbbf24; }
+.y-keyword  { color: #a78bfa; }
+.y-anchor   { color: #fc8f78; }
+
+/* ──────────────────────────────
+   SECTION 5 — RULES TABLE
+────────────────────────────── */
+.rules-table {
+  max-width: 1080px; width: 100%;
+  background: #111827; border-radius: 10px;
+  border: 1px solid #1e2a3a; overflow: hidden; margin-bottom: 24px;
+}
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  text-align: left; padding: 10px 14px;
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.8px; color: #475569;
+  border-bottom: 1px solid #1e2a3a;
+}
+tbody td {
+  padding: 9px 14px; font-size: 11px; color: #94a3b8;
+  border-bottom: 1px solid #111827;
+  vertical-align: top;
+}
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover td { background: rgba(255,255,255,0.02); }
+td.mono { font-family: monospace; font-size: 10px; color: #60a5fa; }
+td.bold { font-weight: 700; color: #f1f5f9; }
+
+footer { font-size: 11px; color: #2d3748; text-align: center; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<h1>Dev → Stage → Prod Workflow with GitLab CI/CD</h1>
+<div class="subtitle">How code travels from a developer's local machine to the live application server · ablenet.co.jp setup</div>
+
+<!-- ═══════════════════════════════════
+     1. BRANCH STRATEGY
+═══════════════════════════════════ -->
+<div style="max-width:1080px;width:100%;margin-bottom:10px;">
+  <div class="section-title">1 — Branch Strategy</div>
+</div>
+
+<div class="branch-track">
+
+  <!-- feature -->
+  <div class="branch-row">
+    <span class="branch-label bl-feat">feature/*</span>
+    <div style="flex:1; display:flex; align-items:center; gap:6px; padding-left:12px;">
+      <div class="commit commit-feat"></div>
+      <div style="height:2px;width:30px;background:#475569;"></div>
+      <div class="commit commit-feat"></div>
+      <div style="height:2px;width:30px;background:#475569;"></div>
+      <div class="commit commit-feat"></div>
+      <div style="font-size:11px;color:#475569;margin:0 10px;">─── Merge Request ───▶</div>
+      <span class="tag tag-ci">CI runs on push</span>
+      <span class="tag tag-mr" style="margin-left:6px;">MR review required</span>
+    </div>
+  </div>
+
+  <!-- develop -->
+  <div class="branch-row">
+    <span class="branch-label bl-dev">develop</span>
+    <div style="flex:1; display:flex; align-items:center; gap:6px; padding-left:12px;">
+      <div class="commit commit-dev"></div>
+      <div style="height:2px;width:20px;background:#3b82f6;"></div>
+      <div class="commit commit-dev"></div>
+      <div style="height:2px;width:20px;background:#3b82f6;"></div>
+      <div class="commit commit-dev"></div>
+      <div style="height:2px;width:20px;background:#3b82f6;"></div>
+      <div class="commit commit-dev"></div>
+      <div style="font-size:11px;color:#3b82f6;margin:0 8px;">──── auto-deploy ────▶</div>
+      <div style="background:#1e3a5f;border:1px solid #3b82f6;border-radius:6px;padding:4px 10px;font-size:11px;color:#60a5fa;font-weight:700;">DEV ENV</div>
+      <span class="tag tag-auto" style="margin-left:6px;">Auto on merge</span>
+    </div>
+  </div>
+
+  <!-- staging -->
+  <div class="branch-row">
+    <span class="branch-label bl-stage">staging</span>
+    <div style="flex:1; display:flex; align-items:center; gap:6px; padding-left:12px;">
+      <div class="commit commit-stage"></div>
+      <div style="height:2px;width:30px;background:#f59e0b;"></div>
+      <div class="commit commit-stage"></div>
+      <div style="height:2px;width:30px;background:#f59e0b;"></div>
+      <div class="commit commit-stage"></div>
+      <div style="font-size:11px;color:#f59e0b;margin:0 8px;">──── auto-deploy ────▶</div>
+      <div style="background:#3d2a00;border:1px solid #f59e0b;border-radius:6px;padding:4px 10px;font-size:11px;color:#fbbf24;font-weight:700;">STAGE ENV</div>
+      <span class="tag tag-auto" style="margin-left:6px;">Auto on merge</span>
+    </div>
+  </div>
+
+  <!-- main / production -->
+  <div class="branch-row">
+    <span class="branch-label bl-main">main</span>
+    <div style="flex:1; display:flex; align-items:center; gap:6px; padding-left:12px;">
+      <div class="commit commit-main"></div>
+      <div style="height:2px;width:40px;background:#10b981;"></div>
+      <div class="commit commit-main"></div>
+      <div style="height:2px;width:40px;background:#10b981;"></div>
+      <div style="font-size:11px;color:#10b981;margin:0 8px;">── manual gate ──▶</div>
+      <div style="background:#0d3324;border:1px solid #10b981;border-radius:6px;padding:4px 10px;font-size:11px;color:#34d399;font-weight:700;">PROD ENV</div>
+      <span class="tag tag-manual" style="margin-left:6px;">Click to deploy</span>
+    </div>
+  </div>
+
+</div><!-- /branch-track -->
+
+<!-- ═══════════════════════════════════
+     2. PIPELINE STAGES PER BRANCH
+═══════════════════════════════════ -->
+<div style="max-width:1080px;width:100%;margin-bottom:10px;">
+  <div class="section-title">2 — Pipeline Stages per Branch</div>
+</div>
+
+<div class="pipeline-grid">
+
+  <!-- feature branch -->
+  <div class="pipeline-card">
+    <div class="pc-header">
+      <div class="pc-dot" style="background:#64748b;"></div>
+      <div>
+        <div class="pc-title">feature/* push</div>
+        <div class="pc-branch">Runs on every push to any feature branch</div>
+      </div>
+    </div>
+    <div class="stage-chip">
+      <span class="stage-icon">🔍</span>
+      <div class="stage-info">
+        <div class="stage-name">lint</div>
+        <div class="stage-cmd">npm run lint / flake8</div>
+      </div>
+      <span class="stage-badge sb-auto">auto</span>
+    </div>
+    <div class="stage-chip">
+      <span class="stage-icon">🧪</span>
+      <div class="stage-info">
+        <div class="stage-name">test</div>
+        <div class="stage-cmd">npm test / pytest</div>
+      </div>
+      <span class="stage-badge sb-auto">auto</span>
+    </div>
+    <div class="stage-chip">
+      <span class="stage-icon">🏗️</span>
+      <div class="stage-info">
+        <div class="stage-name">build</div>
+        <div class="stage-cmd">docker build (verify only)</div>
+      </div>
+      <span class="stage-badge sb-auto">auto</span>
+    </div>
+    <div class="stage-chip" style="opacity:0.4;">
+      <span class="stage-icon">🚫</span>
+      <div class="stage-info">
+        <div class="stage-name">deploy</div>
+        <div class="stage-cmd">skipped on feature branches</div>
+      </div>
+      <span class="stage-badge sb-skip">skip</span>
+    </div>
+  </div>
+
+  <!-- develop branch -->
+  <div class="pipeline-card" style="border-color:rgba(59,130,246,0.3);">
+    <div class="pc-header">
+      <div class="pc-dot" style="background:#3b82f6;"></div>
+      <div>
+        <div class="pc-title">develop merge</div>
+        <div class="pc-branch">Runs when MR merges into develop</div>
+      </div>
+    </div>
+    <div class="stage-chip">
+      <span class="stage-icon">🔍</span>
+      <div class="stage-info">
+        <div class="stage-name">lint</div>
+        <div class="stage-cmd">full lint check</div>
+      </div>
+      <span class="stage-badge sb-auto">auto</span>
+    </div>
+    <div class="stage-chip">
+      <span class="stage-icon">🧪</span>
+      <div class="stage-info">
+        <div class="stage-name">test</div>
+        <div class="stage-cmd">unit + integration tests</div>
+      </div>
+      <span class="stage-badge sb-auto">auto</span>
+    </div>
+    <div class="stage-chip">
+      <span class="stage-icon">📦</span>
+      <div class="stage-info">
+        <div class="stage-name">build</div>
+        <div class="stage-cmd">docker build &amp; tag :dev</div>
+      </div>
+      <span class="stage-badge sb-auto">auto</span>
+    </div>
+    <div class="stage-chip" style="border-color:rgba(59,130,246,0.3);">
+      <span class="stage-icon">🚀</span>
+      <div class="stage-info">
+        <div class="stage-name">deploy:dev</div>
+        <div class="stage-cmd">ssh app-server "git pull develop"</div>
+      </div>
+      <span class="stage-badge sb-auto">auto</span>
+    </div>
+  </div>
+
+  <!-- main branch -->
+  <div class="pipeline-card" style="border-color:rgba(16,185,129,0.3);">
+    <div class="pc-header">
+      <div class="pc-dot" style="background:#10b981;"></div>
+      <div>
+        <div class="pc-title">main merge</div>
+        <div class="pc-branch">Merges to main after staging approval</div>
+      </div>
+    </div>
+    <div class="stage-chip">
+      <span class="stage-icon">🔍</span>
+      <div class="stage-info">
+        <div class="stage-name">lint + test</div>
+        <div class="stage-cmd">full suite re-run</div>
+      </div>
+      <span class="stage-badge sb-auto">auto</span>
+    </div>
+    <div class="stage-chip">
+      <span class="stage-icon">📦</span>
+      <div class="stage-info">
+        <div class="stage-name">build</div>
+        <div class="stage-cmd">docker build &amp; tag :latest</div>
+      </div>
+      <span class="stage-badge sb-auto">auto</span>
+    </div>
+    <div class="stage-chip" style="opacity:0.4;">
+      <span class="stage-icon">⏸️</span>
+      <div class="stage-info">
+        <div class="stage-name">deploy:staging</div>
+        <div class="stage-cmd">auto-deploy to staging env</div>
+      </div>
+      <span class="stage-badge sb-auto">auto</span>
+    </div>
+    <div class="stage-chip" style="border-color:rgba(16,185,129,0.4);">
+      <span class="stage-icon">🛡️</span>
+      <div class="stage-info">
+        <div class="stage-name">deploy:prod</div>
+        <div class="stage-cmd">ssh app-server "git pull main"</div>
+      </div>
+      <span class="stage-badge sb-manual">manual</span>
+    </div>
+  </div>
+
+</div><!-- /pipeline-grid -->
+
+<!-- ═══════════════════════════════════
+     3. ENVIRONMENT MAP
+═══════════════════════════════════ -->
+<div style="max-width:1080px;width:100%;margin-bottom:10px;">
+  <div class="section-title">3 — Environment Configuration</div>
+</div>
+
+<div class="env-grid">
+  <div class="env-card env-dev">
+    <div class="env-name"><span>💻</span> Development</div>
+    <div class="env-row"><span class="env-key">Branch</span><span class="env-val">develop</span></div>
+    <div class="env-row"><span class="env-key">Server</span><span class="env-val">dev.ablenet.co.jp (or port 3001)</span></div>
+    <div class="env-row"><span class="env-key">Deploy</span><span class="env-val">automatic on every merge</span></div>
+    <div class="env-row"><span class="env-key">DB</span><span class="env-val">separate dev database</span></div>
+    <div class="env-row"><span class="env-key">Purpose</span><span class="env-val">daily developer testing</span></div>
+    <div class="env-row"><span class="env-key">Approval</span><span class="env-val">none required</span></div>
+  </div>
+  <div class="env-card env-stage">
+    <div class="env-name"><span>🔬</span> Staging</div>
+    <div class="env-row"><span class="env-key">Branch</span><span class="env-val">staging / main</span></div>
+    <div class="env-row"><span class="env-key">Server</span><span class="env-val">stage.ablenet.co.jp</span></div>
+    <div class="env-row"><span class="env-key">Deploy</span><span class="env-val">automatic from staging branch</span></div>
+    <div class="env-row"><span class="env-key">DB</span><span class="env-val">copy of production data</span></div>
+    <div class="env-row"><span class="env-key">Purpose</span><span class="env-val">UAT, client demo, QA sign-off</span></div>
+    <div class="env-row"><span class="env-key">Approval</span><span class="env-val">MR review before merge</span></div>
+  </div>
+  <div class="env-card env-prod">
+    <div class="env-name"><span>🚀</span> Production</div>
+    <div class="env-row"><span class="env-key">Branch</span><span class="env-val">main (protected)</span></div>
+    <div class="env-row"><span class="env-key">Server</span><span class="env-val">ablenet.co.jp (live)</span></div>
+    <div class="env-row"><span class="env-key">Deploy</span><span class="env-val">⚠️ manual click in GitLab UI</span></div>
+    <div class="env-row"><span class="env-key">DB</span><span class="env-val">production database</span></div>
+    <div class="env-row"><span class="env-key">Purpose</span><span class="env-val">live users</span></div>
+    <div class="env-row"><span class="env-key">Approval</span><span class="env-val">protected branch + MR required</span></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     4. EXAMPLE .gitlab-ci.yml
+═══════════════════════════════════ -->
+<div style="max-width:1080px;width:100%;margin-bottom:10px;">
+  <div class="section-title">4 — Example .gitlab-ci.yml (place this in your app repo root)</div>
+</div>
+
+<div class="yaml-block">
+  <div class="yaml-header">📄 <code>.gitlab-ci.yml</code> — starter template for your app repository</div>
+<pre><span class="y-comment"># Stages run in order. A failed stage stops the pipeline.</span>
+<span class="y-key">stages</span>:
+  - lint
+  - test
+  - build
+  - deploy
+
+<span class="y-comment"># ── Reusable SSH deploy script (anchor) ──────────────────────────────</span>
+<span class="y-anchor">.deploy_template</span>: &amp;deploy
+  <span class="y-key">image</span>: <span class="y-string">alpine:latest</span>
+  <span class="y-key">before_script</span>:
+    - apk add --no-cache openssh-client
+    - eval $(ssh-agent -s)
+    <span class="y-comment"># SSH_PRIVATE_KEY is a CI/CD Variable set in GitLab → Settings → CI/CD → Variables</span>
+    - echo "<span class="y-var">$SSH_PRIVATE_KEY</span>" | ssh-add -
+    - mkdir -p ~/.ssh &amp;&amp; chmod 700 ~/.ssh
+    - ssh-keyscan <span class="y-var">$APP_SERVER_HOST</span> &gt;&gt; ~/.ssh/known_hosts
+
+<span class="y-comment"># ── 1. Lint ──────────────────────────────────────────────────────────</span>
+<span class="y-anchor">lint</span>:
+  <span class="y-key">stage</span>: lint
+  <span class="y-key">image</span>: <span class="y-string">node:20-alpine</span>          <span class="y-comment"># change to python:3.12 etc. for your stack</span>
+  <span class="y-key">script</span>:
+    - npm ci
+    - npm run lint
+
+<span class="y-comment"># ── 2. Test ──────────────────────────────────────────────────────────</span>
+<span class="y-anchor">test</span>:
+  <span class="y-key">stage</span>: test
+  <span class="y-key">image</span>: <span class="y-string">node:20-alpine</span>
+  <span class="y-key">script</span>:
+    - npm ci
+    - npm test
+
+<span class="y-comment"># ── 3. Build ─────────────────────────────────────────────────────────</span>
+<span class="y-anchor">build</span>:
+  <span class="y-key">stage</span>: build
+  <span class="y-key">image</span>: <span class="y-string">docker:24</span>
+  <span class="y-key">services</span>: [<span class="y-string">docker:24-dind</span>]
+  <span class="y-key">script</span>:
+    - docker build -t myapp:<span class="y-var">$CI_COMMIT_SHORT_SHA</span> .
+  <span class="y-key">rules</span>:
+    - <span class="y-key">if</span>: <span class="y-string">'$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "main"'</span>
+
+<span class="y-comment"># ── 4a. Deploy to DEV (auto, on every develop merge) ─────────────────</span>
+<span class="y-anchor">deploy:dev</span>:
+  <span class="y-key">stage</span>: deploy
+  <span class="y-key">&lt;&lt;</span>: *deploy
+  <span class="y-key">environment</span>:
+    <span class="y-key">name</span>: development
+    <span class="y-key">url</span>: <span class="y-string">https://dev.ablenet.co.jp</span>
+  <span class="y-key">script</span>:
+    - ssh <span class="y-var">$APP_SERVER_USER</span>@<span class="y-var">$APP_SERVER_HOST</span> "
+        cd /opt/myapp-dev &amp;&amp;
+        git pull origin develop &amp;&amp;
+        docker compose pull &amp;&amp;
+        docker compose up -d --remove-orphans"
+  <span class="y-key">rules</span>:
+    - <span class="y-key">if</span>: <span class="y-string">'$CI_COMMIT_BRANCH == "develop"'</span>   <span class="y-comment"># auto on develop only</span>
+
+<span class="y-comment"># ── 4b. Deploy to STAGING (auto, on main merge) ──────────────────────</span>
+<span class="y-anchor">deploy:staging</span>:
+  <span class="y-key">stage</span>: deploy
+  <span class="y-key">&lt;&lt;</span>: *deploy
+  <span class="y-key">environment</span>:
+    <span class="y-key">name</span>: staging
+    <span class="y-key">url</span>: <span class="y-string">https://stage.ablenet.co.jp</span>
+  <span class="y-key">script</span>:
+    - ssh <span class="y-var">$APP_SERVER_USER</span>@<span class="y-var">$APP_SERVER_HOST</span> "
+        cd /opt/myapp-staging &amp;&amp;
+        git pull origin main &amp;&amp;
+        docker compose up -d --remove-orphans"
+  <span class="y-key">rules</span>:
+    - <span class="y-key">if</span>: <span class="y-string">'$CI_COMMIT_BRANCH == "main"'</span>
+
+<span class="y-comment"># ── 4c. Deploy to PRODUCTION (manual click) ──────────────────────────</span>
+<span class="y-anchor">deploy:prod</span>:
+  <span class="y-key">stage</span>: deploy
+  <span class="y-key">&lt;&lt;</span>: *deploy
+  <span class="y-key">environment</span>:
+    <span class="y-key">name</span>: production
+    <span class="y-key">url</span>: <span class="y-string">https://ablenet.co.jp</span>
+  <span class="y-key">when</span>: <span class="y-keyword">manual</span>                      <span class="y-comment"># ← requires a human to click "Deploy" in GitLab UI</span>
+  <span class="y-key">script</span>:
+    - ssh <span class="y-var">$APP_SERVER_USER</span>@<span class="y-var">$APP_SERVER_HOST</span> "
+        cd /opt/myapp &amp;&amp;
+        git pull origin main &amp;&amp;
+        docker compose up -d --remove-orphans &amp;&amp;
+        docker compose exec app npm run migrate"  <span class="y-comment"># run DB migrations</span>
+  <span class="y-key">rules</span>:
+    - <span class="y-key">if</span>: <span class="y-string">'$CI_COMMIT_BRANCH == "main"'</span>
+</pre>
+</div>
+
+<!-- ═══════════════════════════════════
+     5. SETUP CHECKLIST
+═══════════════════════════════════ -->
+<div style="max-width:1080px;width:100%;margin-bottom:10px;">
+  <div class="section-title">5 — One-time Setup Checklist</div>
+</div>
+
+<div class="rules-table">
+<table>
+  <thead>
+    <tr>
+      <th>#</th><th>Where</th><th>Action</th><th>Detail</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="bold">1</td>
+      <td class="bold">App Server</td>
+      <td>Install GitLab Runner</td>
+      <td class="mono">curl -L https://packages.gitlab.com/install/repositories/runner/gitlab-runner/script.deb.sh | sudo bash<br>sudo apt install gitlab-runner</td>
+    </tr>
+    <tr>
+      <td class="bold">2</td>
+      <td class="bold">GitLab UI</td>
+      <td>Register Runner</td>
+      <td>Settings → CI/CD → Runners → New project runner. Copy the token. On App Server: <code class="mono" style="color:#60a5fa">sudo gitlab-runner register</code> → shell executor → URL: https://gitlab-ablenet.duckdns.org</td>
+    </tr>
+    <tr>
+      <td class="bold">3</td>
+      <td class="bold">GitLab UI</td>
+      <td>Add CI/CD Variables</td>
+      <td>Settings → CI/CD → Variables. Add: <code class="mono" style="color:#fbbf24">SSH_PRIVATE_KEY</code> (private key for App Server), <code class="mono" style="color:#fbbf24">APP_SERVER_HOST</code> (ablenet.co.jp), <code class="mono" style="color:#fbbf24">APP_SERVER_USER</code> (deploy). Mark as Protected + Masked.</td>
+    </tr>
+    <tr>
+      <td class="bold">4</td>
+      <td class="bold">App Server</td>
+      <td>Add deploy SSH key</td>
+      <td>Add the public key from step 3 to <code class="mono" style="color:#60a5fa">~/.ssh/authorized_keys</code> on the deploy user on the App Server.</td>
+    </tr>
+    <tr>
+      <td class="bold">5</td>
+      <td class="bold">GitLab UI</td>
+      <td>Protect branches</td>
+      <td>Settings → Repository → Protected branches. Set <code class="mono" style="color:#34d399">main</code>: push = Maintainers only, merge = Maintainers. Set <code class="mono" style="color:#60a5fa">develop</code>: merge = Developers+.</td>
+    </tr>
+    <tr>
+      <td class="bold">6</td>
+      <td class="bold">App Repo</td>
+      <td>Add .gitlab-ci.yml</td>
+      <td>Commit the example YAML above to the root of your application repository. Push to GitLab. Watch the first pipeline run under CI/CD → Pipelines.</td>
+    </tr>
+    <tr>
+      <td class="bold">7</td>
+      <td class="bold">App Server</td>
+      <td>Create deploy dirs</td>
+      <td><code class="mono" style="color:#60a5fa">git clone &lt;repo&gt; /opt/myapp &amp;&amp; git clone &lt;repo&gt; /opt/myapp-dev</code> — pre-clone the repo so the Runner's git pull works.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<!-- ═══════════════════════════════════
+     6. FULL DEVELOPER WORKFLOW
+═══════════════════════════════════ -->
+<div style="max-width:1080px;width:100%;margin-bottom:10px;">
+  <div class="section-title">6 — Full Developer Day-to-Day Workflow</div>
+</div>
+
+<div style="max-width:1080px;width:100%;background:#111827;border-radius:10px;border:1px solid #1e2a3a;overflow:hidden;margin-bottom:24px;">
+  <table style="width:100%;border-collapse:collapse;">
+    <thead>
+      <tr>
+        <th style="padding:10px 14px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#475569;border-bottom:1px solid #1e2a3a;text-align:left;">Step</th>
+        <th style="padding:10px 14px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#475569;border-bottom:1px solid #1e2a3a;text-align:left;">Developer does</th>
+        <th style="padding:10px 14px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#475569;border-bottom:1px solid #1e2a3a;text-align:left;">GitLab does automatically</th>
+        <th style="padding:10px 14px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#475569;border-bottom:1px solid #1e2a3a;text-align:left;">Result</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td style="padding:9px 14px;font-size:12px;font-weight:700;color:#60a5fa;border-bottom:1px solid #0d1117;">1</td>
+        <td style="padding:9px 14px;font-size:11px;color:#94a3b8;border-bottom:1px solid #0d1117;"><code style="color:#60a5fa">git checkout -b feature/login</code><br>Write code locally, commit</td>
+        <td style="padding:9px 14px;font-size:11px;color:#64748b;border-bottom:1px solid #0d1117;">Nothing yet</td>
+        <td style="padding:9px 14px;font-size:11px;color:#94a3b8;border-bottom:1px solid #0d1117;">Code on local machine only</td>
+      </tr>
+      <tr>
+        <td style="padding:9px 14px;font-size:12px;font-weight:700;color:#60a5fa;border-bottom:1px solid #0d1117;">2</td>
+        <td style="padding:9px 14px;font-size:11px;color:#94a3b8;border-bottom:1px solid #0d1117;"><code style="color:#60a5fa">git push origin feature/login</code></td>
+        <td style="padding:9px 14px;font-size:11px;color:#94a3b8;border-bottom:1px solid #0d1117;">Runs lint + test pipeline on feature branch. Emails result to developer.</td>
+        <td style="padding:9px 14px;font-size:11px;color:#94a3b8;border-bottom:1px solid #0d1117;">CI pass/fail visible in GitLab. No deploy yet.</td>
+      </tr>
+      <tr>
+        <td style="padding:9px 14px;font-size:12px;font-weight:700;color:#60a5fa;border-bottom:1px solid #0d1117;">3</td>
+        <td style="padding:9px 14px;font-size:11px;color:#94a3b8;border-bottom:1px solid #0d1117;">Opens Merge Request → develop in GitLab UI. Team reviews.</td>
+        <td style="padding:9px 14px;font-size:11px;color:#94a3b8;border-bottom:1px solid #0d1117;">CI must pass before MR can merge (if branch protection configured).</td>
+        <td style="padding:9px 14px;font-size:11px;color:#94a3b8;border-bottom:1px solid #0d1117;">Code review + CI gate before touching shared branch.</td>
+      </tr>
+      <tr>
+        <td style="padding:9px 14px;font-size:12px;font-weight:700;color:#3b82f6;border-bottom:1px solid #0d1117;">4</td>
+        <td style="padding:9px 14px;font-size:11px;color:#94a3b8;border-bottom:1px solid #0d1117;">Reviewer approves. MR merged to <code style="color:#60a5fa">develop</code>.</td>
+        <td style="padding:9px 14px;font-size:11px;color:#94a3b8;border-bottom:1px solid #0d1117;"><strong style="color:#60a5fa">Auto-deploys to DEV</strong> via Runner. Runner SSHs app server, runs git pull + docker compose up.</td>
+        <td style="padding:9px 14px;font-size:11px;color:#34d399;border-bottom:1px solid #0d1117;">Feature live on dev.ablenet.co.jp within minutes.</td>
+      </tr>
+      <tr>
+        <td style="padding:9px 14px;font-size:12px;font-weight:700;color:#f59e0b;border-bottom:1px solid #0d1117;">5</td>
+        <td style="padding:9px 14px;font-size:11px;color:#94a3b8;border-bottom:1px solid #0d1117;">After testing on dev, opens MR develop → staging (or main).</td>
+        <td style="padding:9px 14px;font-size:11px;color:#94a3b8;border-bottom:1px solid #0d1117;"><strong style="color:#fbbf24">Auto-deploys to STAGING</strong> on merge. Client / QA can verify.</td>
+        <td style="padding:9px 14px;font-size:11px;color:#fbbf24;border-bottom:1px solid #0d1117;">Feature on stage.ablenet.co.jp for UAT sign-off.</td>
+      </tr>
+      <tr>
+        <td style="padding:9px 14px;font-size:12px;font-weight:700;color:#10b981;">6</td>
+        <td style="padding:9px 14px;font-size:11px;color:#94a3b8;">QA/client signs off. Developer (or lead) goes to GitLab UI → Pipelines → clicks ▶ Deploy:prod button.</td>
+        <td style="padding:9px 14px;font-size:11px;color:#94a3b8;">Runner deploys to production server. Runs DB migrations. Sends completion email.</td>
+        <td style="padding:9px 14px;font-size:11px;color:#34d399;"><strong>Live on ablenet.co.jp.</strong> Full audit trail in GitLab.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<footer>GitLab Dev/Stage/Prod Workflow · ablenet.co.jp · Runner-based CI/CD · Branch protection enforced</footer>
+</body>
+</html>
