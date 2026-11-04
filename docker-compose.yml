@@ -4,7 +4,7 @@ services:
     container_name: gitlab
     hostname: gitlab
     restart: unless-stopped
-    shm_size: 256m
+    shm_size: 2gb
     stop_grace_period: 2m
     env_file:
       - .env

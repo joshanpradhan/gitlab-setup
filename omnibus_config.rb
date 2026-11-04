@@ -4,16 +4,16 @@ gitlab_rails['gitlab_shell_ssh_port'] = ENV.fetch('GITLAB_SSH_PORT', '2222').to_
 gitlab_rails['time_zone'] = ENV.fetch('TZ', 'Asia/Tokyo')
 
 # ---------- HTTPS via Let's Encrypt (DuckDNS domain) ----------
-letsencrypt['enable'] = true
-letsencrypt['auto_renew'] = true
+letsencrypt['enable'] = false
+letsencrypt['auto_renew'] = false
 letsencrypt['auto_renew_hour'] = 3
 letsencrypt['auto_renew_minute'] = 30
 letsencrypt['contact_emails'] = [ENV.fetch('GITLAB_ADMIN_EMAIL')]
 
-# ---------- Performance: 4 GB server, 5 developers ----------
-puma['worker_processes'] = 0              # one web process (saves ~1 GB)
-sidekiq['concurrency'] = 10               # background jobs at once
-postgresql['shared_buffers'] = '256MB'    # database cache
+# ---------- Performance: 8 GB server, 5 developers ----------
+puma['worker_processes'] = 2              # one web process (saves ~1 GB)
+sidekiq['concurrency'] = 20               # background jobs at once
+postgresql['shared_buffers'] = '1GB'    # database cache
 prometheus_monitoring['enable'] = false   # built-in monitoring (heavy, unused)
 gitlab_kas['enable'] = false              # Kubernetes agent (unused)
 registry['enable'] = false                # Docker image registry (unused for now)
