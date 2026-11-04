@@ -3,3 +3,4 @@ system/ufw-rules.txt
 *.pem
 *.key
 *.crt
+.claude
