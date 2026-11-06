@@ -136,7 +136,7 @@ Two things are backed up every night:
 
 ## Health Monitoring (`healthcheck.sh` — runs every 15 min)
 
-Checks six conditions and reports to **Healthchecks.io** (`PING_URL` in `.env`):
+Checks six conditions and reports to **Healthchecks.io** (`GITLAB_LIVENESS_URL` in `.env`):
 
 | Check | Failure condition |
 |---|---|
@@ -147,8 +147,8 @@ Checks six conditions and reports to **Healthchecks.io** (`PING_URL` in `.env`):
 | Firewall | `GITLAB` chain missing from `DOCKER-USER` (GitLab would be open) |
 | Recent backup | No `*_gitlab_backup.tar` file newer than 26 hours |
 
-- On success → pings `PING_URL` (Healthchecks.io marks service as alive).
-- On failure → POSTs the problem description to `PING_URL/fail` (triggers an alert).
+- On success → pings `GITLAB_LIVENESS_URL` (Healthchecks.io marks service as alive).
+- On failure → POSTs the problem description to `GITLAB_LIVENESS_URL/fail` (triggers an alert).
 
 ---
 
@@ -346,7 +346,7 @@ Copy `.env.example` → `.env` and fill in:
 | `BIND_IP` | Host IP Docker binds ports to |
 | `GITLAB_SSH_PORT` | External SSH port for `git clone` (default `2222`) |
 | `ALLOWED_IPS` | Comma-separated CIDRs allowed to reach GitLab ports |
-| `PING_URL` | Healthchecks.io ping URL (keep private) |
+| `GITLAB_LIVENESS_URL` | Healthchecks.io ping URL (keep private) |
 | `DATA_DIR` | Host path for persistent GitLab data |
 | `TZ` | Container timezone |
 | `GITLAB_MEMORY_LIMIT` | Docker memory cap for the container |

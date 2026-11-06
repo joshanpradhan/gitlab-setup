@@ -261,8 +261,8 @@
     <tr><th width="42%">Command</th><th>What it does</th></tr>
     <tr><td><code>sudo bash /opt/gitlab/healthcheck.sh</code></td><td>Run healthcheck manually and send result to Healthchecks.io</td></tr>
     <tr><td><code>cat /var/log/gitlab-healthcheck.log | tail -20</code></td><td>View recent healthcheck output</td></tr>
-    <tr><td><code>curl -fsS "${PING_URL}"</code></td><td>Send a manual ping to verify PING_URL is reachable</td></tr>
-    <tr><td><code>curl -fsS --data "test failure" "${PING_URL}/fail"</code></td><td>Send a test failure to confirm alerting works</td></tr>
+    <tr><td><code>curl -fsS "${GITLAB_LIVENESS_URL}"</code></td><td>Send a manual ping to verify GITLAB_LIVENESS_URL is reachable</td></tr>
+    <tr><td><code>curl -fsS --data "test failure" "${GITLAB_LIVENESS_URL}/fail"</code></td><td>Send a test failure to confirm alerting works</td></tr>
     <tr><td><code>sudo iptables -L GITLAB -n | grep DROP</code></td><td>Verify firewall DROP rule (what healthcheck.sh checks)</td></tr>
   </table>
 

@@ -44,6 +44,17 @@ services:
         max-file: "10"
     networks: [gitlab]
 
+  runner:
+    image: gitlab/gitlab-runner:latest
+    container_name: gitlab-runner
+    restart: unless-stopped
+    depends_on:
+      - gitlab
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${DATA_DIR}/runner/config:/etc/gitlab-runner
+    networks: [gitlab]
+
 networks:
   gitlab:
     name: gitlab
