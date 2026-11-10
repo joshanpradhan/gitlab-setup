@@ -42,10 +42,10 @@ find "$BACKUP_DIR" -name 'config-*.tgz' -mtime +7 -delete
 
 # 5. Sync to remote server (runs only if BACKUP_REMOTE_HOST is set in .env)
 if [ -n "${BACKUP_REMOTE_HOST:-}" ]; then
-  rsync -az --delete \
-    -e "ssh -o StrictHostKeyChecking=accept-new -i ${BACKUP_SSH_KEY:-/root/.ssh/id_rsa}" \
+  rsync -az \
+    -e "ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -i ${BACKUP_SSH_KEY}" \
     "$BACKUP_DIR/" \
-    "${BACKUP_REMOTE_USER:-backup}@${BACKUP_REMOTE_HOST}:${BACKUP_REMOTE_PATH:-/backup/gitlab}/"
+    "${BACKUP_REMOTE_USER}@${BACKUP_REMOTE_HOST}:${BACKUP_REMOTE_PATH}"
   echo "$(date '+%F %T') remote sync OK → ${BACKUP_REMOTE_HOST}"
 fi
 

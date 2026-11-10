@@ -3,7 +3,7 @@ external_url ENV.fetch('EXTERNAL_URL')
 gitlab_rails['gitlab_shell_ssh_port'] = ENV.fetch('GITLAB_SSH_PORT', '2222').to_i
 gitlab_rails['time_zone'] = ENV.fetch('TZ', 'Asia/Tokyo')
 
-# ---------- HTTPS via Let's Encrypt (DuckDNS domain) ----------
+# ---------- HTTPS via Let's Encrypt (Domain) ----------
 letsencrypt['enable'] = false
 letsencrypt['auto_renew'] = false
 letsencrypt['auto_renew_hour'] = 3
@@ -54,3 +54,10 @@ gitlab_rails['gitlab_email_reply_to']     = ENV.fetch('GITLAB_EMAIL_REPLY_TO', '
 
 # ---------- Backups: keep 7 days on this server ----------
 gitlab_rails['backup_keep_time'] = 604800
+
+# ---------- Customize UI ----------
+gitlab_rails['gitlab_email_display_name'] = 'Ablenet GitLab'
+gitlab_rails['gitlab_email_from'] = 'gitlab@ablenet.co.jp'
+gitlab_rails['gitlab_email_reply_to'] = 'noreply@ablenet.co.jp'
+gitlab_rails['time_zone'] = 'Asia/Tokyo'
+                                              

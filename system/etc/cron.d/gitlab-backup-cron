@@ -1,2 +1,2 @@
-MAILTO=""
-0 2 * * * root /opt/gitlab/backup.sh >> /var/log/gitlab-backup.log 2>&1
+MAILTO="pradhan@ablenet.co.jp"
+0 2 * * * root /opt/gitlab/backup.sh >> /var/log/gitlab-backup.log 2>&1 || echo "GitLab backup FAILED on $(hostname). Check /var/log/gitlab-backup.log"
