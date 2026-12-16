@@ -10,10 +10,8 @@ services:
       - .env
     environment:
       GITLAB_OMNIBUS_CONFIG: "from_file('/omnibus_config.rb')"
-      GITLAB_ROOT_PASSWORD: ${GITLAB_ROOT_PASSWORD}
     ports:
       - "${BIND_IP}:80:80"
-      - "${BIND_IP}:443:443"
       - "${BIND_IP}:${GITLAB_SSH_PORT}:22"
     volumes:
       - ./omnibus_config.rb:/omnibus_config.rb:ro
@@ -49,7 +47,8 @@ services:
     container_name: gitlab-runner
     restart: unless-stopped
     depends_on:
-      - gitlab
+      gitlab:
+        condition: service_healthy
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ${DATA_DIR}/runner/config:/etc/gitlab-runner
