@@ -34,7 +34,7 @@ Internet
     │                       └─ restricts ports 80 / 443 / 2222 to ALLOWED_IPS
     │
     └─ Docker Engine
-            └─ container: gitlab  (gitlab/gitlab-ce:19.4.2-ce.0)
+            └─ container: gitlab  (gitlab/gitlab-ce:19.6.4-ce.0)
                     ├─ port 80   → HTTP web UI
                     ├─ port 443  → HTTPS (Let's Encrypt)
                     ├─ port 2222 → Git over SSH
@@ -75,7 +75,7 @@ gitlab-setup/
 
 ## Container Configuration (`docker-compose.yml` + `omnibus_config.rb`)
 
-- Image is **pinned** to `19.4.2-ce.0`. Upgrade intentionally by changing `GITLAB_VERSION` in `.env`.
+- Image is **pinned** to `19.6.4-ce.0`. Upgrade intentionally by changing `GITLAB_VERSION` in `.env`.
 - Memory is **hard-capped** at `3500M` (leave ~500 MB headroom for the OS).
 - Omnibus performance tuning for a 4 GB server:
   - `puma workers = 0` — single web process (saves ~1 GB vs default)
