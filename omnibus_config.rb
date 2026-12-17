@@ -39,3 +39,10 @@ gitlab_rails['two_factor_grace_period'] = 48
 
 # ---------- Backups: keep 7 days on this server ----------
 gitlab_rails['backup_keep_time'] = 604800
+
+# ---------- Server hooks: commit rules for all projects ----------
+gitaly['configuration'] = {
+  hooks: {
+    custom_hooks_dir: '/var/opt/gitlab/gitaly/custom_hooks'
+  }
+}
