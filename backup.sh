@@ -15,7 +15,8 @@ SYSTEM_FILES=(
   /etc/cron.d/gitlab-healthcheck-cron
   /etc/systemd/system/gitlab-firewall.service
   /etc/sysctl.d/99-gitlab.conf
-  /etc/ssh/sshd_config.d/01-hardening.conf
+  /etc/logrotate.d/gitlab-scripts
+  /etc/sudoers.d/deploy
 )
 
 # 1. GitLab data. Old copies are deleted automatically after 7 days (backup_keep_time).

@@ -35,8 +35,17 @@ else
     problems+="Backup directory $backup_dir does not exist\n"
 fi
 
-# Reporting Logic: Output problems to stderr if any exist to trigger mail
+# Reporting: alert Teams only when problems appear or change, and once on recovery
+STATE=/var/lib/gitlab-healthcheck.last
+last=$(cat "$STATE" 2>/dev/null || true)
 if [ -n "$problems" ]; then
     printf '%b' "$problems" >&2
+    if [ "$problems" != "$last" ]; then
+        printf '%s' "$problems" > "$STATE"
+        /opt/gitlab/notify-teams.sh "GitLab problem on $(hostname): $(printf '%b' "$problems" | tr '\n' ' ')" || true
+    fi
     exit 1
+elif [ -n "$last" ]; then
+    rm -f "$STATE"
+    /opt/gitlab/notify-teams.sh "✅ GitLab healthy again on $(hostname)" || true
 fi

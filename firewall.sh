@@ -18,8 +18,8 @@ done
 # everyone else
 iptables -A GITLAB -j DROP
 
-# 2. Port 80: open to all (Let's Encrypt ACME challenge + HTTP→HTTPS redirect)
-rule80=(-p tcp -m conntrack --ctorigdstport 80 -j RETURN)
+# 2. Port 80: restricted to ALLOWED_IPS (no SSL)
+rule80=(-p tcp -m conntrack --ctorigdstport 80 -j GITLAB)
 iptables -C DOCKER-USER "${rule80[@]}" 2>/dev/null || iptables -I DOCKER-USER "${rule80[@]}"
 
 # 3. Ports 443 and SSH: send through the GITLAB allowlist
